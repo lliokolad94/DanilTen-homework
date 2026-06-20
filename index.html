@@ -1,0 +1,3423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NUTRILOG - 식단 & 칼로리 커넥터</title>
+  <!-- 구글 폰트: Noto Sans KR, Outfit (숫자 및 영문용) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* --------------------------------------------------
+       1. DESIGN SYSTEM & CSS VARIABLES
+       -------------------------------------------------- */
+    :root {
+      --primary: #6366f1;         /* Indigo */
+      --primary-hover: #4f46e5;
+      --primary-glow: rgba(99, 102, 241, 0.3);
+      --secondary: #06b6d4;       /* Cyan */
+      --secondary-glow: rgba(6, 182, 212, 0.25);
+      
+      /* Macroutrient Colors */
+      --color-carb: #10b981;      /* Emerald Green */
+      --color-carb-glow: rgba(16, 185, 129, 0.2);
+      --color-protein: #8b5cf6;   /* Violet Purple */
+      --color-protein-glow: rgba(139, 92, 246, 0.2);
+      --color-fat: #f59e0b;       /* Amber Orange */
+      --color-fat-glow: rgba(245, 158, 11, 0.2);
+
+      /* Dark Theme Palettes */
+      --bg-body: #090b16;
+      --bg-glow: radial-gradient(circle at 50% 50%, #151833 0%, #080912 100%);
+      --bg-card: rgba(20, 24, 48, 0.65);
+      --bg-card-hover: rgba(28, 33, 64, 0.75);
+      --bg-modal: rgba(13, 16, 33, 0.95);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.15);
+      
+      /* Typography Colors */
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #64748b;
+      --text-error: #ef4444;
+
+      /* Box Shadows */
+      --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -4px rgba(0, 0, 0, 0.2);
+      --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.4);
+      --shadow-glow: 0 0 20px 0 var(--primary-glow);
+    }
+
+    /* --------------------------------------------------
+       2. RESET & BASE STYLES
+       -------------------------------------------------- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans KR', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background: var(--bg-body);
+      background-image: var(--bg-glow);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    a, button, input, select {
+      color: inherit;
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      outline: none;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* --------------------------------------------------
+       3. LAYOUT & NAVIGATION
+       -------------------------------------------------- */
+    header {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(13, 16, 33, 0.8);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 1rem 2rem;
+    }
+
+    .header-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 1.4rem;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #fff 30%, var(--primary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .logo i {
+      color: var(--primary);
+      filter: drop-shadow(0 0 8px var(--primary-glow));
+      -webkit-text-fill-color: initial; /* gradient text fix for icon */
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    /* Date Picker Controls */
+    .date-navigator {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      border-radius: 30px;
+      padding: 0.25rem 0.5rem;
+    }
+
+    .date-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 50%;
+      color: var(--text-sub);
+    }
+
+    .date-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+    }
+
+    .date-display-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      padding: 0 0.75rem;
+    }
+
+    .date-display {
+      font-size: 0.95rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .date-picker-input {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .btn-settings {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-settings:hover {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: rgba(99, 102, 241, 0.4);
+      color: var(--primary);
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+      transform: rotate(30deg);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2rem;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 4.5fr 7.5fr;
+      gap: 2rem;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 1rem;
+        gap: 1.5rem;
+      }
+    }
+
+    /* --------------------------------------------------
+       4. GLASSMORPHIC CARDS & SECTIONS
+       -------------------------------------------------- */
+    .card {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 1.75rem;
+      box-shadow: var(--shadow-md);
+      transition: border-color 0.3s, background-color 0.3s;
+    }
+
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-hover);
+    }
+
+    .sidebar-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Dashboard Calorie Card */
+    .calorie-dashboard {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      padding: 2rem 1.5rem;
+    }
+
+    .calorie-ring-container {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      margin-bottom: 1.5rem;
+    }
+
+    .progress-ring {
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    .progress-ring__circle-bg {
+      stroke: rgba(255, 255, 255, 0.04);
+    }
+
+    .progress-ring__circle {
+      stroke: url(#ring-gradient);
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      filter: drop-shadow(0 0 6px rgba(99, 102, 241, 0.5));
+    }
+
+    .ring-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .ring-value {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--text-main);
+      font-family: 'Outfit', sans-serif;
+      margin: 0.1rem 0;
+    }
+
+    .ring-divider {
+      width: 40px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      margin: 0.3rem 0;
+    }
+
+    .ring-target {
+      font-size: 0.95rem;
+      color: var(--text-sub);
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .calorie-summary-details {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .summary-alert {
+      padding: 0.75rem 1rem;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .summary-alert.success {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: #34d399;
+    }
+
+    .summary-alert.warning {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+    }
+
+    .summary-alert.danger {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+
+    /* Macronutrient Card */
+    .macronutrients-card h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .macro-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .macro-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .macro-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+
+    .macro-label {
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot.carb { background: var(--color-carb); box-shadow: 0 0 6px var(--color-carb-glow); }
+    .dot.protein { background: var(--color-protein); box-shadow: 0 0 6px var(--color-protein-glow); }
+    .dot.fat { background: var(--color-fat); box-shadow: 0 0 6px var(--color-fat-glow); }
+
+    .macro-values {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+    
+    .macro-values span {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-size: 0.85rem;
+    }
+
+    .macro-progress-bar {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 5px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .macro-progress-fill {
+      height: 100%;
+      border-radius: 5px;
+      width: 0%;
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .macro-progress-fill.carb {
+      background: linear-gradient(90deg, #059669, var(--color-carb));
+      box-shadow: 0 0 8px var(--color-carb-glow);
+    }
+
+    .macro-progress-fill.protein {
+      background: linear-gradient(90deg, #7c3aed, var(--color-protein));
+      box-shadow: 0 0 8px var(--color-protein-glow);
+    }
+
+    .macro-progress-fill.fat {
+      background: linear-gradient(90deg, #d97706, var(--color-fat));
+      box-shadow: 0 0 8px var(--color-fat-glow);
+    }
+
+    /* --------------------------------------------------
+       5. MEAL LOGGER SECTION (TABS & LOG LIST)
+       -------------------------------------------------- */
+    .meal-tracker-card {
+      display: flex;
+      flex-direction: column;
+      min-height: 500px;
+    }
+
+    .meal-tabs-nav {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 1.5rem;
+      gap: 0.5rem;
+    }
+
+    .meal-tab-btn {
+      flex: 1;
+      padding: 1rem 0.5rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      position: relative;
+    }
+
+    .meal-tab-btn:hover {
+      color: var(--text-sub);
+    }
+
+    .meal-tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .meal-tab-btn .tab-kcal {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+
+    .meal-list-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .meal-empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 3rem 1rem;
+    }
+
+    .meal-empty-state i {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.3;
+    }
+
+    .meal-empty-state p {
+      font-size: 0.95rem;
+    }
+
+    /* Log Item Row */
+    .meal-item {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      animation: slideIn 0.3s ease;
+      transition: all 0.2s;
+    }
+
+    .meal-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border-hover);
+      transform: translateX(4px);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .meal-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      flex: 1;
+    }
+
+    .meal-item-name {
+      font-weight: 600;
+      font-size: 1.05rem;
+      color: var(--text-main);
+    }
+
+    .meal-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .meal-item-serving {
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.1rem 0.5rem;
+      border-radius: 8px;
+      color: var(--text-sub);
+    }
+
+    .meal-item-macros {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .meal-item-macro {
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+    }
+
+    .meal-item-macro span {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 500;
+    }
+
+    .meal-item-kcal-delete {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .meal-item-kcal {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: baseline;
+      gap: 0.1rem;
+    }
+
+    .meal-item-kcal span {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .btn-delete-log {
+      color: var(--text-muted);
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-delete-log:hover {
+      color: var(--text-error);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .btn-add-meal {
+      margin-top: 1rem;
+      width: 100%;
+      padding: 1rem;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+      border-radius: 16px;
+      font-weight: 600;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-add-meal:hover {
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+      transform: translateY(-2px);
+    }
+
+    /* --------------------------------------------------
+       6. MODAL STYLES (COMMON)
+       -------------------------------------------------- */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(5, 7, 16, 0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-wrapper {
+      background: var(--bg-modal);
+      border: 1px solid var(--border-color);
+      border-radius: 28px;
+      width: 100%;
+      max-width: 550px;
+      max-height: 90vh;
+      box-shadow: var(--shadow-lg), 0 0 40px rgba(99, 102, 241, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: scale(0.95) translateY(10px);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .modal-backdrop.active .modal-wrapper {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-header {
+      padding: 1.5rem 1.75rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-close-modal {
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .btn-close-modal:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 1.75rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 1.25rem 1.75rem;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
+
+    /* Form Styles */
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-sub);
+      margin-bottom: 0.5rem;
+    }
+
+    /* Form Fields */
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    input:focus,
+    select:focus {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--primary);
+      box-shadow: 0 0 10px var(--primary-glow);
+    }
+
+    select option {
+      background-color: #0d1021;
+      color: #f8fafc;
+    }
+
+    /* Custom pill selection for Gender */
+    .gender-selector {
+      display: flex;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 0.25rem;
+      gap: 0.25rem;
+    }
+
+    .gender-option {
+      flex: 1;
+      text-align: center;
+      padding: 0.6rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .gender-option.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+    }
+
+    /* Checkbox Styles */
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.9rem;
+      color: var(--text-sub);
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Common Buttons */
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-sub);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px var(--primary-glow);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.5);
+    }
+
+    /* BMR/TDEE Calculator Preview Card */
+    .calc-preview-card {
+      background: rgba(99, 102, 241, 0.06);
+      border: 1px solid rgba(99, 102, 241, 0.15);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .calc-preview-title {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .calc-preview-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+      padding-bottom: 0.5rem;
+    }
+
+    .calc-preview-row:last-child {
+      border: none;
+      padding-bottom: 0;
+    }
+
+    .calc-preview-value {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* --------------------------------------------------
+       7. ADD FOOD MODAL SPECIFICS
+       -------------------------------------------------- */
+    .add-food-tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 0.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .add-food-tab-btn {
+      flex: 1;
+      padding: 0.6rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .add-food-tab-btn.active {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+
+    /* DB Search View */
+    .db-search-view {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .search-input-wrapper {
+      position: relative;
+    }
+
+    .search-input-wrapper i {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input-wrapper input {
+      padding-left: 2.75rem;
+    }
+
+    /* Auto-complete Results List */
+    .search-results-list {
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .search-result-item {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.2s;
+    }
+
+    .search-result-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-result-item:hover, .search-result-item.selected {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .search-result-name {
+      font-weight: 500;
+      font-size: 0.95rem;
+    }
+
+    .search-result-kcal {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+    }
+
+    .search-result-kcal span {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .serving-calculator {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .serving-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .serving-input-container {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex: 1;
+    }
+
+    .serving-input-container input {
+      width: 100px;
+      text-align: center;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .serving-unit-label {
+      color: var(--text-sub);
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    /* Live calculation preview in Add Food Modal */
+    .live-macro-preview {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 0.75rem;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .live-macro-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .live-macro-title {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .live-macro-val {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .live-macro-val.primary { color: var(--primary); }
+    .live-macro-val.carb { color: var(--color-carb); }
+    .live-macro-val.protein { color: var(--color-protein); }
+    .live-macro-val.fat { color: var(--color-fat); }
+
+    /* Recent Food Grid */
+    .recent-foods-container {
+      margin-top: 1rem;
+    }
+
+    .recent-foods-title {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    .recent-foods-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .recent-food-badge {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      transition: all 0.2s;
+    }
+
+    .recent-food-badge:hover {
+      background: rgba(99, 102, 241, 0.1);
+      border-color: rgba(99, 102, 241, 0.3);
+      color: var(--primary);
+    }
+
+    /* Wide Food Modal 3-Column Layout */
+    .food-modal-grid {
+      display: grid;
+      grid-template-columns: 2.2fr 4.3fr 3.5fr;
+      gap: 1.25rem;
+      min-height: 380px;
+    }
+    .food-modal-col {
+      display: flex;
+      flex-direction: column;
+    }
+    .food-categories-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .category-btn {
+      text-align: left;
+      padding: 0.6rem 0.8rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .category-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border-hover);
+    }
+    .category-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 0 10px var(--primary-glow);
+    }
+    .food-items-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+    .food-grid-item {
+      padding: 0.75rem 1rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      transition: all 0.2s;
+    }
+    .food-grid-item:hover, .food-grid-item.selected {
+      background: rgba(99, 102, 241, 0.1);
+      border-color: var(--primary);
+    }
+    .food-grid-item-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .food-grid-item-kcal {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .food-grid-item-kcal span {
+      color: var(--primary);
+      font-weight: 600;
+    }
+    
+    @media (max-width: 800px) {
+      .food-modal-grid {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        gap: 1.5rem;
+      }
+      .food-items-grid {
+        max-height: 200px;
+      }
+    }
+
+    /* --------------------------------------------------
+       Exercise Tracker Styles
+       -------------------------------------------------- */
+    .exercise-tracker-card h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-add-exercise {
+      width: 100%;
+      padding: 1rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed var(--secondary-glow);
+      border-radius: 16px;
+      font-weight: 600;
+      color: var(--secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+
+    .btn-add-exercise:hover {
+      background: rgba(6, 182, 212, 0.1);
+      border-color: var(--secondary);
+      box-shadow: 0 0 15px var(--secondary-glow);
+      transform: translateY(-2px);
+    }
+
+    .exercise-item {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      animation: slideIn 0.3s ease;
+      transition: all 0.2s;
+    }
+
+    .exercise-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border-hover);
+      transform: translateX(4px);
+    }
+
+    .exercise-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      flex: 1;
+    }
+
+    .exercise-item-name {
+      font-weight: 600;
+      font-size: 1.05rem;
+      color: var(--text-main);
+    }
+
+    .exercise-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .exercise-item-duration {
+      background: rgba(6, 182, 212, 0.1);
+      padding: 0.1rem 0.5rem;
+      border-radius: 8px;
+      color: var(--secondary);
+    }
+
+    .exercise-item-kcal-delete {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .exercise-item-kcal {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--secondary);
+      display: flex;
+      align-items: baseline;
+      gap: 0.1rem;
+    }
+
+    .exercise-item-kcal span {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* Calorie Breakdown styles */
+    .calorie-breakdown {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    
+    .breakdown-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      flex: 1;
+    }
+    
+    .breakdown-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    
+    .breakdown-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      font-family: 'Outfit', sans-serif;
+      color: var(--text-main);
+    }
+    
+    .breakdown-divider {
+      width: 1px;
+      height: 25px;
+      background: var(--border-color);
+    }
+
+    /* Pending list container in exercise modal */
+    .pending-list-card {
+      margin-top: 1.5rem;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.25rem;
+    }
+
+    .pending-list-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pending-list-title span.count {
+      background: var(--secondary);
+      color: #000;
+      font-size: 0.75rem;
+      font-family: 'Outfit', sans-serif;
+      padding: 0.1rem 0.4rem;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    .pending-items {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .pending-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 0.6rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      font-size: 0.9rem;
+    }
+
+    .pending-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      flex: 1;
+    }
+
+    .pending-item-name {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .pending-item-duration-input {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .pending-item-duration-input input {
+      width: 50px;
+      padding: 0.15rem 0.3rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--text-main);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    .pending-item-kcal-remove {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .pending-item-kcal {
+      font-family: 'Outfit', sans-serif;
+      color: var(--secondary);
+      font-weight: 600;
+    }
+
+    .btn-remove-pending {
+      color: var(--text-muted);
+    }
+
+    .btn-remove-pending:hover {
+      color: var(--text-error);
+    }
+
+    /* Tab styles for Exercise modal */
+    #tab-exercise-db.active {
+      background: rgba(6, 182, 212, 0.15);
+      border-color: var(--secondary);
+      color: var(--secondary) !important;
+    }
+
+    #tab-exercise-custom.active {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: var(--primary);
+      color: var(--primary) !important;
+    }
+
+    /* --------------------------------------------------
+       8. ANIMATIONS & HELPER CLASSES
+       -------------------------------------------------- */
+    .hidden {
+      display: none !important;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    .opacity-50 {
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- --------------------------------------------------
+       HEADER
+       -------------------------------------------------- -->
+  <header>
+    <div class="header-container">
+      <div class="logo">
+        <i data-lucide="activity"></i>
+        <span>NUTRILOG</span>
+      </div>
+      
+      <div class="header-actions">
+        <!-- Date Navigator -->
+        <div class="date-navigator">
+          <button class="date-btn" id="btn-prev-date" title="이전 날짜">
+            <i data-lucide="chevron-left"></i>
+          </button>
+          <div class="date-display-container" id="date-picker-trigger">
+            <span class="date-display" id="display-date">
+              오늘 <i data-lucide="calendar" style="width: 14px; height: 14px;"></i>
+            </span>
+            <input type="date" id="date-picker" class="date-picker-input">
+          </div>
+          <button class="date-btn" id="btn-next-date" title="다음 날짜">
+            <i data-lucide="chevron-right"></i>
+          </button>
+        </div>
+
+        <!-- Settings Button -->
+        <button class="btn-settings" id="btn-open-settings" title="신체 프로필 & 목표 설정">
+          <i data-lucide="sliders"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- --------------------------------------------------
+       MAIN CONTAINER
+       -------------------------------------------------- -->
+  <main>
+    <!-- Left Column: Dashboard Stats -->
+    <div class="sidebar-layout">
+      
+      <!-- Calorie Dashboard Card -->
+      <section class="card calorie-dashboard">
+        <div class="calorie-ring-container">
+          <svg class="progress-ring" width="200" height="200">
+            <defs>
+              <linearGradient id="ring-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="var(--secondary)" />
+                <stop offset="100%" stop-color="var(--primary)" />
+              </linearGradient>
+            </defs>
+            <circle class="progress-ring__circle-bg" stroke-width="12" fill="transparent" r="86" cx="100" cy="100"/>
+            <circle class="progress-ring__circle" id="progress-circle" stroke-width="12" fill="transparent" r="86" cx="100" cy="100"/>
+          </svg>
+          <div class="ring-content">
+            <span class="ring-label">순섭취 칼로리</span>
+            <span class="ring-value" id="net-kcal">0</span>
+            <div class="ring-divider"></div>
+            <span class="ring-target" id="target-kcal-label">목표 0 kcal</span>
+          </div>
+        </div>
+
+        <div class="calorie-summary-details">
+          <!-- Calorie breakdown sub-grid -->
+          <div class="calorie-breakdown">
+            <div class="breakdown-item">
+              <span class="breakdown-label">섭취량</span>
+              <span class="breakdown-value" id="consumed-kcal">0</span>
+            </div>
+            <div class="breakdown-divider"></div>
+            <div class="breakdown-item">
+              <span class="breakdown-label">소모량</span>
+              <span class="breakdown-value" id="burned-kcal" style="color: var(--secondary);">0</span>
+            </div>
+            <div class="breakdown-divider"></div>
+            <div class="breakdown-item">
+              <span class="breakdown-label">남은량</span>
+              <span class="breakdown-value" id="remaining-kcal" style="color: #34d399;">0</span>
+            </div>
+          </div>
+
+          <div class="summary-alert success" id="calorie-status-box">
+            <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
+            <span id="calorie-status-text">프로필을 먼저 입력해 주세요.</span>
+          </div>
+          <button class="btn btn-secondary" id="btn-edit-profile-dashboard" style="margin-top: 0.75rem; width: 100%; justify-content: center; gap: 0.5rem; border-radius: 14px;">
+            <i data-lucide="user-cog" style="width: 16px; height: 16px;"></i>
+            <span>신체 정보 및 목표 수정</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Macronutrients Card -->
+      <section class="card macronutrients-card">
+        <h3>
+          <i data-lucide="pie-chart" style="color: var(--primary);"></i>
+          <span>영양소 균형 (탄·단·지)</span>
+        </h3>
+        <div class="macro-list">
+          <!-- Carbohydrates -->
+          <div class="macro-item">
+            <div class="macro-info">
+              <span class="macro-label">
+                <span class="dot carb"></span>탄수화물
+              </span>
+              <span class="macro-values" id="carb-values">0g <span>/ 0g (0%)</span></span>
+            </div>
+            <div class="macro-progress-bar">
+              <div class="macro-progress-fill carb" id="carb-progress"></div>
+            </div>
+          </div>
+          <!-- Protein -->
+          <div class="macro-item">
+            <div class="macro-info">
+              <span class="macro-label">
+                <span class="dot protein"></span>단백질
+              </span>
+              <span class="macro-values" id="protein-values">0g <span>/ 0g (0%)</span></span>
+            </div>
+            <div class="macro-progress-bar">
+              <div class="macro-progress-fill protein" id="protein-progress"></div>
+            </div>
+          </div>
+          <!-- Fat -->
+          <div class="macro-item">
+            <div class="macro-info">
+              <span class="macro-label">
+                <span class="dot fat"></span>지방
+              </span>
+              <span class="macro-values" id="fat-values">0g <span>/ 0g (0%)</span></span>
+            </div>
+            <div class="macro-progress-bar">
+              <div class="macro-progress-fill fat" id="fat-progress"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Logs (Meal & Exercise) -->
+    <div class="main-content-layout" style="display: flex; flex-direction: column; gap: 2rem; width: 100%;">
+      
+      <!-- Meal Logger -->
+      <section class="card meal-tracker-card">
+        <nav class="meal-tabs-nav">
+          <button class="meal-tab-btn active" data-tab="breakfast">
+            <span>아침</span>
+            <span class="tab-kcal" id="tab-kcal-breakfast">0 kcal</span>
+          </button>
+          <button class="meal-tab-btn" data-tab="lunch">
+            <span>점심</span>
+            <span class="tab-kcal" id="tab-kcal-lunch">0 kcal</span>
+          </button>
+          <button class="meal-tab-btn" data-tab="dinner">
+            <span>저녁</span>
+            <span class="tab-kcal" id="tab-kcal-dinner">0 kcal</span>
+          </button>
+          <button class="meal-tab-btn" data-tab="snack">
+            <span>간식</span>
+            <span class="tab-kcal" id="tab-kcal-snack">0 kcal</span>
+          </button>
+        </nav>
+
+        <!-- Meal Logs Display Area -->
+        <div class="meal-list-container" id="meal-list-container">
+          <!-- Dynamic logs insertion -->
+        </div>
+
+        <!-- Add Meal Trigger Button -->
+        <button class="btn-add-meal" id="btn-trigger-add-food">
+          <i data-lucide="plus" style="width: 18px; height: 18px;"></i>
+          <span id="btn-add-meal-text">아침 식단 추가하기</span>
+        </button>
+      </section>
+
+      <!-- Exercise Logger -->
+      <section class="card exercise-tracker-card">
+        <h3>
+          <i data-lucide="dumbbell" style="color: var(--secondary);"></i>
+          <span>오늘 수행한 운동 소모량</span>
+        </h3>
+        <!-- Exercise Logs Display Area -->
+        <div class="exercise-list-container" id="exercise-list-container">
+          <!-- Dynamic exercise logs insertion -->
+        </div>
+        <!-- Add Exercise Trigger Button -->
+        <button class="btn-add-exercise" id="btn-trigger-add-exercise">
+          <i data-lucide="plus" style="width: 18px; height: 18px;"></i>
+          <span>운동 기록 추가하기</span>
+        </button>
+      </section>
+      
+    </div>
+  </main>
+
+  <!-- --------------------------------------------------
+       MODAL 1: SETTINGS & TDEE CALCULATOR
+       -------------------------------------------------- -->
+  <div class="modal-backdrop" id="modal-settings">
+    <div class="modal-wrapper">
+      <div class="modal-header">
+        <h2 class="modal-title">
+          <i data-lucide="user-cog" style="color: var(--primary);"></i>
+          신체 정보 및 다이어트 목표
+        </h2>
+        <button class="btn-close-modal" id="btn-close-settings">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="settings-form">
+          <!-- Gender Select -->
+          <div class="form-group">
+            <label>성별</label>
+            <div class="gender-selector" id="input-gender-group">
+              <button type="button" class="gender-option active" data-value="male">남성</button>
+              <button type="button" class="gender-option" data-value="female">여성</button>
+            </div>
+          </div>
+
+          <!-- Age, Height, Weight Row -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="input-age">나이 (세)</label>
+              <input type="number" id="input-age" min="1" max="120" placeholder="예: 25" required>
+            </div>
+            <div class="form-group">
+              <label for="input-height">키 (cm)</label>
+              <input type="number" id="input-height" min="50" max="250" step="0.1" placeholder="예: 172.5" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="input-weight">체중 (kg)</label>
+              <input type="number" id="input-weight" min="20" max="300" step="0.1" placeholder="예: 65.2" required>
+            </div>
+            <div class="form-group">
+              <label for="input-activity">활동 수준</label>
+              <select id="input-activity">
+                <option value="sedentary">비활동적 (대부분 앉아있음)</option>
+                <option value="active" selected>보통 활동 (주 3~4회 가벼운 운동)</option>
+                <option value="highly_active">활동적 (매일 규칙적인 운동)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Goal Option -->
+          <div class="form-group">
+            <label for="input-goal">다이어트 목표</label>
+            <select id="input-goal">
+              <option value="loss">체중 감량 (감량용 제안 칼로리)</option>
+              <option value="maintenance" selected>체중 유지 (TDEE 기준)</option>
+              <option value="gain">체중 증량 (근비대/벌크업용)</option>
+            </select>
+          </div>
+
+          <!-- Custom Target Calorie Option -->
+          <div class="form-group" style="margin-top: 1.5rem;">
+            <label class="checkbox-group">
+              <input type="checkbox" id="input-custom-toggle">
+              <span>목표 칼로리 직접 지정하기</span>
+            </label>
+          </div>
+
+          <!-- Manual Calorie & Macro Ratios -->
+          <div class="form-row hidden" id="custom-calorie-row">
+            <div class="form-group" style="grid-column: span 2;">
+              <label for="input-custom-kcal">목표 칼로리 (kcal)</label>
+              <input type="number" id="input-custom-kcal" min="500" max="10000" placeholder="예: 2000">
+            </div>
+          </div>
+
+          <div class="form-row hidden" id="custom-ratio-row">
+            <div class="form-group">
+              <label for="input-ratio-carb">탄수화물 비율 (%)</label>
+              <input type="number" id="input-ratio-carb" min="0" max="100" placeholder="예: 50">
+            </div>
+            <div class="form-group">
+              <label for="input-ratio-protein">단백질 비율 (%)</label>
+              <input type="number" id="input-ratio-protein" min="0" max="100" placeholder="예: 30">
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+              <label for="input-ratio-fat">지방 비율 (%) - 남은 비율 자동 계산</label>
+              <input type="number" id="input-ratio-fat" min="0" max="100" readonly style="background: rgba(255,255,255,0.02); color: var(--text-muted);">
+            </div>
+          </div>
+
+          <!-- Calculated Preview -->
+          <div class="calc-preview-card" id="settings-calc-preview">
+            <div class="calc-preview-title">권장 가이드라인 계산 결과</div>
+            <div class="calc-preview-row">
+              <span>기초대사량 (BMR)</span>
+              <span class="calc-preview-value" id="preview-bmr">0 kcal</span>
+            </div>
+            <div class="calc-preview-row">
+              <span>하루 소모 에너지 (TDEE)</span>
+              <span class="calc-preview-value" id="preview-tdee">0 kcal</span>
+            </div>
+            <div class="calc-preview-row" style="border: none;">
+              <span style="font-weight: 700; color: var(--primary);">최종 추천 하루 섭취량</span>
+              <span class="calc-preview-value" id="preview-recommended" style="color: var(--primary); font-weight: 700;">0 kcal</span>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-cancel-settings">취소</button>
+        <button class="btn btn-primary" id="btn-save-settings">설정 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- --------------------------------------------------
+       MODAL 2: SEARCH & ADD FOOD
+       -------------------------------------------------- -->
+  <div class="modal-backdrop" id="modal-add-food">
+    <div class="modal-wrapper" style="max-width: 950px; width: 95%;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="add-food-title-text">
+          <i data-lucide="plus-circle" style="color: var(--primary);"></i>
+          식단 추가하기
+        </h2>
+        <button class="btn-close-modal" id="btn-close-add-food">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Add Food Tabs -->
+        <div class="add-food-tabs">
+          <button class="add-food-tab-btn active" id="tab-db-search">식품 DB 검색</button>
+          <button class="add-food-tab-btn" id="tab-custom-input">직접 입력 추가</button>
+        </div>
+
+        <!-- Tab 1: Database Search -->
+        <div class="db-search-view" id="view-db-search">
+          <div class="food-modal-grid">
+            <!-- Left Column: Search & Categories -->
+            <div class="food-modal-col food-modal-col-left">
+              <div class="search-input-wrapper" style="margin-bottom: 1rem;">
+                <i data-lucide="search" style="width: 18px; height: 18px;"></i>
+                <input type="text" id="food-search-input" placeholder="음식 검색...">
+              </div>
+              
+              <div class="food-categories-title" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">식품 카테고리</div>
+              <div class="food-categories-list">
+                <button type="button" class="category-btn active" data-category="all">전체보기</button>
+                <button type="button" class="category-btn" data-category="grains">밥·면·빵</button>
+                <button type="button" class="category-btn" data-category="meat_egg">육류·달걀·밀키트</button>
+                <button type="button" class="category-btn" data-category="seafood">해산물·생선</button>
+                <button type="button" class="category-btn" data-category="greens">야채·과일·버섯·콩류</button>
+                <button type="button" class="category-btn" data-category="dairy_oil">유제품·견과류·오일</button>
+                <button type="button" class="category-btn" data-category="korean">한국 요리 및 대중 음식</button>
+              </div>
+
+              <!-- Recent Foods Badges -->
+              <div class="recent-foods-container" id="recent-foods-container" style="margin-top: 1rem;">
+                <div class="recent-foods-title" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">자주 기록한 음식</div>
+                <div class="recent-foods-grid" id="recent-foods-list">
+                  <!-- Dynamically populated badges -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Middle Column: Food Items Grid -->
+            <div class="food-modal-col food-modal-col-middle">
+              <div class="food-items-title" id="food-items-title-label" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">전체 식품 목록</div>
+              <div class="food-items-grid" id="food-items-grid-container">
+                <!-- Food items grid populated here -->
+              </div>
+            </div>
+
+            <!-- Right Column: Serving size & portion calculator -->
+            <div class="food-modal-col food-modal-col-right">
+              <div class="serving-calculator hidden" id="serving-calculator-card" style="border: 1px solid var(--border-color); background: rgba(255,255,255,0.02); height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 1.25rem; border-radius: 16px;">
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                  <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">선택된 식품 설정</div>
+                  <div style="font-weight: 700; font-size: 1.15rem; color: var(--text-main); word-break: break-all;" id="selected-food-name-display">선택한 음식</div>
+                  
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem;">
+                    <span style="font-size: 0.9rem; color: var(--text-sub); font-weight: 500;">섭취량</span>
+                    <div class="serving-input-container" style="display: flex; align-items: center; gap: 0.5rem; justify-content: flex-end;">
+                      <input type="number" id="input-serving-amount" value="100" min="1" max="5000" style="width: 80px; text-align: center;">
+                      <span class="serving-unit-label" id="selected-food-unit">g</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Dynamic Live Nutrients Preview -->
+                <div class="live-macro-preview" style="margin-top: 1rem;">
+                  <div class="live-macro-cell">
+                    <span class="live-macro-title">칼로리</span>
+                    <span class="live-macro-val primary" id="preview-log-kcal">0 kcal</span>
+                  </div>
+                  <div class="live-macro-cell">
+                    <span class="live-macro-title">탄수화물</span>
+                    <span class="live-macro-val carb" id="preview-log-carb">0g</span>
+                  </div>
+                  <div class="live-macro-cell">
+                    <span class="live-macro-title">단백질</span>
+                    <span class="live-macro-val protein" id="preview-log-protein">0g</span>
+                  </div>
+                  <div class="live-macro-cell">
+                    <span class="live-macro-title">지방</span>
+                    <span class="live-macro-val fat" id="preview-log-fat">0g</span>
+                  </div>
+                </div>
+              </div>
+              <div class="serving-calculator-empty" id="serving-calculator-empty" style="height: 100%; border: 1px dashed var(--border-color); border-radius: 16px; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 2rem;">
+                왼쪽에서 식품을<br>선택해 주세요.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Custom Input -->
+        <div class="db-search-view hidden" id="view-custom-input">
+          <div class="form-group">
+            <label for="input-custom-food-name">음식 이름 *</label>
+            <input type="text" id="input-custom-food-name" placeholder="예: 시리얼과 우유">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="input-custom-food-kcal">칼로리 (kcal) *</label>
+              <input type="number" id="input-custom-food-kcal" min="0" placeholder="0">
+            </div>
+            <div class="form-group">
+              <label for="input-custom-food-serving">섭취량 및 단위</label>
+              <input type="text" id="input-custom-food-serving" placeholder="예: 1그릇, 150g" value="1인분">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="input-custom-food-carb">탄수화물 (g)</label>
+              <input type="number" id="input-custom-food-carb" min="0" step="0.1" placeholder="0">
+            </div>
+            <div class="form-group">
+              <label for="input-custom-food-protein">단백질 (g)</label>
+              <input type="number" id="input-custom-food-protein" min="0" step="0.1" placeholder="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="grid-column: span 2;">
+              <label for="input-custom-food-fat">지방 (g)</label>
+              <input type="number" id="input-custom-food-fat" min="0" step="0.1" placeholder="0">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-close-add-food-cancel">취소</button>
+        <button class="btn btn-primary" id="btn-confirm-add-food" disabled>추가 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- --------------------------------------------------
+       MODAL 3: SEARCH & ADD EXERCISE
+       -------------------------------------------------- -->
+  <div class="modal-backdrop" id="modal-add-exercise">
+    <div class="modal-wrapper" style="max-width: 600px;">
+      <div class="modal-header" style="border-bottom-color: var(--secondary-glow);">
+        <h2 class="modal-title">
+          <i data-lucide="dumbbell" style="color: var(--secondary);"></i>
+          운동 기록 추가하기
+        </h2>
+        <button class="btn-close-modal" id="btn-close-add-exercise">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Add Exercise Tabs -->
+        <div class="add-food-tabs" style="border-color: var(--secondary-glow);">
+          <button class="add-food-tab-btn active" id="tab-exercise-db" style="color: var(--secondary);">운동 DB 검색</button>
+          <button class="add-food-tab-btn" id="tab-exercise-custom">직접 입력 추가</button>
+        </div>
+
+        <!-- Tab 1: Database Search -->
+        <div class="db-search-view" id="view-exercise-db">
+          <div class="search-input-wrapper">
+            <i data-lucide="search" style="width: 18px; height: 18px; color: var(--secondary);"></i>
+            <input type="text" id="exercise-search-input" placeholder="수행한 운동을 검색하세요 (예: 달리기, 걷기...)">
+          </div>
+
+          <!-- Dropdown Results -->
+          <div class="search-results-list hidden" id="exercise-results-container" style="border-color: var(--secondary-glow);">
+            <!-- Results populate here -->
+          </div>
+
+          <!-- Duration & Calorie Calculation -->
+          <div class="serving-calculator hidden" id="exercise-calculator-card" style="border-color: var(--secondary-glow); margin-top: 1rem;">
+            <div class="serving-row">
+              <label style="margin-bottom: 0; flex: 1; font-weight: 700;" id="selected-exercise-name-display">선택한 운동</label>
+              <div class="serving-input-container">
+                <input type="number" id="input-exercise-duration" value="30" min="1" max="1440">
+                <span class="serving-unit-label">분</span>
+              </div>
+            </div>
+
+            <!-- Dynamic Live Calorie Burn Preview -->
+            <div class="live-macro-preview" style="grid-template-columns: 1fr; background: rgba(6, 182, 212, 0.05); padding: 0.5rem; margin-top: 0.75rem;">
+              <div class="live-macro-cell">
+                <span class="live-macro-title">예상 소모 칼로리</span>
+                <span class="live-macro-val" id="preview-exercise-kcal" style="color: var(--secondary); font-size: 1.15rem;">0 kcal</span>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary" id="btn-add-exercise-to-list" style="margin-top: 0.75rem; width: 100%; background: var(--secondary); box-shadow: 0 4px 12px var(--secondary-glow);">
+              <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i> 목록에 추가
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Custom Input -->
+        <div class="db-search-view hidden" id="view-exercise-custom">
+          <div class="form-group">
+            <label for="input-custom-exercise-name">운동 이름 *</label>
+            <input type="text" id="input-custom-exercise-name" placeholder="예: 스쿼트 100개, HIIT 홈트">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="input-custom-exercise-kcal">소모 칼로리 (kcal) *</label>
+              <input type="number" id="input-custom-exercise-kcal" min="0" placeholder="0">
+            </div>
+            <div class="form-group">
+              <label for="input-custom-exercise-duration">운동 시간 (분)</label>
+              <input type="number" id="input-custom-exercise-duration" min="0" placeholder="예: 30" value="30">
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-add-custom-exercise-to-list" style="width: 100%; background: var(--primary); box-shadow: 0 4px 12px var(--primary-glow);">
+            <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i> 목록에 추가
+          </button>
+        </div>
+
+        <!-- Selected Exercises Pending List (Visible in both tabs) -->
+        <div class="pending-list-card" id="exercise-pending-card">
+          <div class="pending-list-title">
+            <span>기록할 운동 목록</span>
+            <span class="count" id="pending-exercise-count">0개 선택됨</span>
+          </div>
+          <div class="pending-items" id="modal-pending-exercises-list">
+            <!-- Dynamically populated pending item rows -->
+          </div>
+          <div style="margin-top: 0.75rem; text-align: right; font-size: 0.9rem; font-weight: 600; color: var(--text-sub);">
+            총 소모 칼로리: <span id="modal-pending-total-kcal" style="color: var(--secondary); font-family: 'Outfit'; font-size: 1.1rem; font-weight: 700;">0</span> kcal
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-close-add-exercise-cancel">취소</button>
+        <button class="btn btn-primary" id="btn-confirm-add-exercise" style="background: var(--secondary); box-shadow: 0 4px 12px var(--secondary-glow);" disabled>선택한 운동 추가 완료 (0)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- --------------------------------------------------
+       JAVASCRIPT
+       -------------------------------------------------- -->
+  <script>
+    /* --------------------------------------------------
+       1. INLINE FOOD DATABASE (KOREAN Staples)
+       -------------------------------------------------- */
+    const FOOD_DATABASE = [
+      // 1. 밥·면·빵 (grains)
+      { id: 'rice_white', name: '쌀밥 (백미)', category: 'grains', calories: 300, carbs: 65, protein: 5.5, fat: 0.6, defaultServing: 200, unit: 'g' },
+      { id: 'rice_brown', name: '현미밥', category: 'grains', calories: 290, carbs: 62, protein: 6.0, fat: 1.5, defaultServing: 200, unit: 'g' },
+      { id: 'sweet_potato', name: '찐 고구마', category: 'grains', calories: 130, carbs: 31, protein: 1.5, fat: 0.2, defaultServing: 100, unit: 'g' },
+      { id: 'oatmeal', name: '오트밀', category: 'grains', calories: 380, carbs: 68, protein: 13.0, fat: 7.0, defaultServing: 100, unit: 'g' },
+      { id: 'bread_white', name: '식빵', category: 'grains', calories: 120, carbs: 22, protein: 4.0, fat: 1.5, defaultServing: 1, unit: '장 (50g)' },
+      { id: 'bread_wheat', name: '통밀빵', category: 'grains', calories: 110, carbs: 20, protein: 5.0, fat: 1.2, defaultServing: 1, unit: '장 (50g)' },
+      { id: 'pasta', name: '파스타면 (삶은것)', category: 'grains', calories: 160, carbs: 32, protein: 5.0, fat: 0.9, defaultServing: 100, unit: 'g' },
+      { id: 'somyeon', name: '소면 (삶은것)', category: 'grains', calories: 150, carbs: 33, protein: 3.5, fat: 0.3, defaultServing: 100, unit: 'g' },
+      { id: 'bagel', name: '베이글', category: 'grains', calories: 280, carbs: 56, protein: 10.0, fat: 1.5, defaultServing: 1, unit: '개 (100g)' },
+
+      // 2. 육류·달걀·밀키트 (meat_egg)
+      { id: 'chicken_breast', name: '닭가슴살 구이', category: 'meat_egg', calories: 120, carbs: 0, protein: 23.0, fat: 1.5, defaultServing: 100, unit: 'g' },
+      { id: 'egg_boiled', name: '삶은 계란', category: 'meat_egg', calories: 75, carbs: 0.6, protein: 6.3, fat: 5.3, defaultServing: 1, unit: '개 (50g)' },
+      { id: 'egg_fried', name: '계란 프라이', category: 'meat_egg', calories: 90, carbs: 0.6, protein: 6.2, fat: 7.0, defaultServing: 1, unit: '개 (50g)' },
+      { id: 'beef_steak', name: '소고기 안심 구이', category: 'meat_egg', calories: 220, carbs: 0, protein: 20.0, fat: 15.0, defaultServing: 100, unit: 'g' },
+      { id: 'pork_belly', name: '삼겹살 구이', category: 'meat_egg', calories: 330, carbs: 0, protein: 17.0, fat: 28.0, defaultServing: 100, unit: 'g' },
+      { id: 'duck_meat', name: '훈제오리 구이', category: 'meat_egg', calories: 290, carbs: 1.0, protein: 18.0, fat: 24.0, defaultServing: 100, unit: 'g' },
+      { id: 'chicken_thigh', name: '닭다리살 구이', category: 'meat_egg', calories: 180, carbs: 0, protein: 19.0, fat: 11.0, defaultServing: 100, unit: 'g' },
+      { id: 'pork_neck', name: '돼지 목살 구이', category: 'meat_egg', calories: 230, carbs: 0, protein: 20.2, fat: 16.0, defaultServing: 100, unit: 'g' },
+
+      // 3. 해산물·생선 (seafood)
+      { id: 'salmon_grilled', name: '연어 구이', category: 'seafood', calories: 170, carbs: 0, protein: 22.0, fat: 8.0, defaultServing: 100, unit: 'g' },
+      { id: 'tuna_can', name: '참치캔 (기름 뺀 것)', category: 'seafood', calories: 150, carbs: 0, protein: 26.0, fat: 5.0, defaultServing: 100, unit: 'g' },
+      { id: 'mackerel_grilled', name: '고등어 구이', category: 'seafood', calories: 200, carbs: 0, protein: 20.0, fat: 13.0, defaultServing: 100, unit: 'g' },
+      { id: 'squid', name: '오징어 숙회', category: 'seafood', calories: 90, carbs: 0.8, protein: 18.0, fat: 1.0, defaultServing: 100, unit: 'g' },
+      { id: 'shrimp', name: '새우 구이', category: 'seafood', calories: 95, carbs: 0.2, protein: 20.0, fat: 1.2, defaultServing: 100, unit: 'g' },
+      { id: 'halibut_sashimi', name: '광어회', category: 'seafood', calories: 110, carbs: 0, protein: 21.0, fat: 2.0, defaultServing: 100, unit: 'g' },
+
+      // 4. 야채·과일·버섯·콩류 (greens)
+      { id: 'banana', name: '바나나', category: 'greens', calories: 90, carbs: 23, protein: 1.1, fat: 0.3, defaultServing: 1, unit: '개 (100g)' },
+      { id: 'apple', name: '사과', category: 'greens', calories: 80, carbs: 21, protein: 0.4, fat: 0.2, defaultServing: 1, unit: '개 (150g)' },
+      { id: 'avocado', name: '아보카도', category: 'greens', calories: 160, carbs: 8.5, protein: 2.0, fat: 14.7, defaultServing: 100, unit: 'g' },
+      { id: 'salad_veg', name: '닭가슴살 샐러드', category: 'greens', calories: 180, carbs: 12, protein: 18.0, fat: 5.0, defaultServing: 150, unit: 'g' },
+      { id: 'cherry_tomato', name: '방울토마토', category: 'greens', calories: 20, carbs: 4, protein: 1.0, fat: 0.0, defaultServing: 100, unit: 'g' },
+      { id: 'tofu', name: '두부', category: 'greens', calories: 80, carbs: 3, protein: 8.0, fat: 4.5, defaultServing: 100, unit: 'g' },
+      { id: 'broccoli', name: '브로콜리 (데친것)', category: 'greens', calories: 35, carbs: 6.5, protein: 3.0, fat: 0.4, defaultServing: 100, unit: 'g' },
+      { id: 'mushroom_grilled', name: '새송이버섯 구이', category: 'greens', calories: 35, carbs: 6.0, protein: 2.5, fat: 0.5, defaultServing: 100, unit: 'g' },
+      { id: 'cabbage_salad', name: '양배추 샐러드', category: 'greens', calories: 40, carbs: 9.0, protein: 1.3, fat: 0.2, defaultServing: 100, unit: 'g' },
+
+      // 5. 유제품·견과류·오일 (dairy_oil)
+      { id: 'milk', name: '우유', category: 'dairy_oil', calories: 130, carbs: 10, protein: 6.0, fat: 7.0, defaultServing: 200, unit: 'ml' },
+      { id: 'soy_milk', name: '두유', category: 'dairy_oil', calories: 120, carbs: 10, protein: 7.0, fat: 6.0, defaultServing: 200, unit: 'ml' },
+      { id: 'protein_shake', name: '단백질 쉐이크', category: 'dairy_oil', calories: 120, carbs: 3, protein: 24.0, fat: 1.5, defaultServing: 1, unit: '스쿱 (30g)' },
+      { id: 'greek_yogurt', name: '그릭 요거트', category: 'dairy_oil', calories: 100, carbs: 4, protein: 10.0, fat: 5.0, defaultServing: 100, unit: 'g' },
+      { id: 'almond', name: '아몬드', category: 'dairy_oil', calories: 60, carbs: 2, protein: 2.0, fat: 5.0, defaultServing: 10, unit: '알 (10g)' },
+      { id: 'cheese_slice', name: '슬라이스 치즈', category: 'dairy_oil', calories: 65, carbs: 0.5, protein: 4.5, fat: 5.0, defaultServing: 1, unit: '장 (20g)' },
+      { id: 'olive_oil', name: '올리브유', category: 'dairy_oil', calories: 120, carbs: 0, protein: 0, fat: 13.5, defaultServing: 1, unit: '큰술 (15ml)' },
+      { id: 'peanut_butter', name: '땅콩버터', category: 'dairy_oil', calories: 95, carbs: 3.0, protein: 4.0, fat: 8.0, defaultServing: 1, unit: '큰술 (15g)' },
+
+      // 6. 한국 요리 및 대중 음식 (korean)
+      { id: 'tteokbokki', name: '떡볶이', category: 'korean', calories: 350, carbs: 75, protein: 7.0, fat: 2.5, defaultServing: 1, unit: '인분 (200g)' },
+      { id: 'ramen', name: '라면', category: 'korean', calories: 500, carbs: 80, protein: 10.0, fat: 15.0, defaultServing: 1, unit: '봉지 (120g)' },
+      { id: 'chicken_fried', name: '후라이드 치킨', category: 'korean', calories: 290, carbs: 15, protein: 18.0, fat: 18.0, defaultServing: 1, unit: '조각 (100g)' },
+      { id: 'pizza_pep', name: '페퍼로니 피자', category: 'korean', calories: 270, carbs: 28, protein: 12.0, fat: 11.0, defaultServing: 1, unit: '조각 (100g)' },
+      { id: 'gimbap', name: '일반 김밥', category: 'korean', calories: 400, carbs: 70, protein: 11.0, fat: 8.0, defaultServing: 1, unit: '줄 (250g)' },
+      { id: 'pork_stir_fried', name: '제육볶음', category: 'korean', calories: 220, carbs: 10, protein: 15.0, fat: 13.0, defaultServing: 100, unit: 'g' },
+      { id: 'jjajangmyeon', name: '짜장면', category: 'korean', calories: 700, carbs: 110, protein: 20.0, fat: 20.0, defaultServing: 1, unit: '그릇 (600g)' },
+      { id: 'kimchi_jjigae', name: '김치찌개', category: 'korean', calories: 150, carbs: 10, protein: 11.0, fat: 8.0, defaultServing: 1, unit: '뚝배기 (300g)' },
+      { id: 'doenjang_jjigae', name: '된장찌개', category: 'korean', calories: 130, carbs: 12, protein: 8.0, fat: 6.0, defaultServing: 1, unit: '뚝배기 (300g)' },
+      { id: 'bibimbap', name: '비빔밥', category: 'korean', calories: 550, carbs: 95, protein: 17.0, fat: 11.0, defaultServing: 1, unit: '그릇 (450g)' },
+      { id: 'americano', name: '아메리카노', category: 'korean', calories: 10, carbs: 1, protein: 0.5, fat: 0.0, defaultServing: 350, unit: 'ml' },
+      { id: 'cafe_latte', name: '카페라떼', category: 'korean', calories: 150, carbs: 12, protein: 8.0, fat: 8.0, defaultServing: 350, unit: 'ml' }
+    ];
+
+    /* --------------------------------------------------
+       1-2. INLINE EXERCISE DATABASE (MET Factors)
+       -------------------------------------------------- */
+    const EXERCISE_DATABASE = [
+      { id: 'walking', name: '걷기', met: 3.0 },
+      { id: 'brisk_walking', name: '빠르게 걷기', met: 4.0 },
+      { id: 'running', name: '달리기', met: 8.0 },
+      { id: 'cycling', name: '자전거 타기', met: 7.5 },
+      { id: 'swimming', name: '수영', met: 6.0 },
+      { id: 'hiking', name: '등산', met: 6.5 },
+      { id: 'weights', name: '근력 운동 (웨이트)', met: 5.0 },
+      { id: 'yoga', name: '요가', met: 2.5 },
+      { id: 'pilates', name: '필라테스', met: 3.0 },
+      { id: 'soccer', name: '축구', met: 7.0 },
+      { id: 'basketball', name: '농구', met: 6.5 },
+      { id: 'badminton', name: '배드민턴', met: 5.5 },
+      { id: 'jump_rope', name: '줄넘기', met: 10.0 }
+    ];
+
+    /* --------------------------------------------------
+       2. STATE MANAGEMENT & DATA MODELS
+       -------------------------------------------------- */
+    const state = {
+      profile: null,        // { gender, age, height, weight, activity, goal, customKcalEnabled, targetKcal, carbsRatio, proteinRatio, fatRatio }
+      logs: {},             // { "YYYY-MM-DD": { breakfast: [], lunch: [], dinner: [], snack: [], exercises: [] } }
+      recent: [],           // Array of food items recently selected
+      currentDate: "",      // YYYY-MM-DD
+      currentTab: "breakfast",
+      selectedFood: null,   // Currently selected food item in add food modal
+      activeModalTab: "db",  // "db" or "custom" for food
+      selectedExercise: null, // Currently selected exercise in exercise modal
+      pendingExercises: [],  // Exercises staged in modal pending list before final commit
+      activeExerciseModalTab: "db" // "db" or "custom" for exercise
+    };
+
+    // SVG Circular ring constants
+    const circle = document.getElementById('progress-circle');
+    const radius = circle.r.baseVal.value;
+    const circumference = radius * 2 * Math.PI;
+    circle.style.strokeDasharray = `${circumference} ${circumference}`;
+    circle.style.strokeDashoffset = circumference;
+
+    /* --------------------------------------------------
+       3. UTILITIES & DATE FUNCTIONS
+       -------------------------------------------------- */
+    function getTodayString() {
+      const d = new Date();
+      return formatDate(d);
+    }
+
+    function formatDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function parseKoreanDate(dateStr) {
+      if (dateStr === getTodayString()) return "오늘";
+      
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      if (dateStr === formatDate(tomorrow)) return "내일";
+
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (dateStr === formatDate(yesterday)) return "어제";
+
+      const d = new Date(dateStr);
+      const weekday = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
+      return `${d.getMonth() + 1}월 ${d.getDate()}일 (${weekday})`;
+    }
+
+    /* --------------------------------------------------
+       4. PHYSIOLOGICAL CALCULATIONS (BMR, TDEE, MACROS)
+       -------------------------------------------------- */
+    // Harris-Benedict formula
+    function calculateBmr(gender, age, height, weight) {
+      if (gender === 'male') {
+        return Math.round(88.362 + (13.397 * weight) + (4.799 * height) - (5.677 * age));
+      } else {
+        return Math.round(447.593 + (9.247 * weight) + (3.098 * height) - (4.330 * age));
+      }
+    }
+
+    function calculateTdee(bmr, activity) {
+      let multiplier = 1.2;
+      if (activity === 'active') multiplier = 1.375;
+      else if (activity === 'highly_active') multiplier = 1.55;
+      return Math.round(bmr * multiplier);
+    }
+
+    function calculateSuggestedKcal(tdee, goal) {
+      let offset = 0;
+      if (goal === 'loss') offset = -500;
+      else if (goal === 'gain') offset = 300;
+      
+      const suggested = tdee + offset;
+      // Cap minimum health calories at 1200
+      return Math.max(1200, suggested);
+    }
+
+    function getMacroRatiosByGoal(goal) {
+      switch(goal) {
+        case 'loss': return { carb: 40, protein: 30, fat: 30 };
+        case 'gain': return { carb: 55, protein: 25, fat: 20 };
+        case 'maintenance':
+        default:     return { carb: 50, protein: 20, fat: 30 };
+      }
+    }
+
+    function convertMacroRatiosToGrams(kcal, carbPct, protPct, fatPct) {
+      // 1g carb = 4kcal, 1g protein = 4kcal, 1g fat = 9kcal
+      const carbGrams = Math.round((kcal * (carbPct / 100)) / 4);
+      const proteinGrams = Math.round((kcal * (protPct / 100)) / 4);
+      const fatGrams = Math.round((kcal * (fatPct / 100)) / 9);
+      return { carbs: carbGrams, protein: proteinGrams, fat: fatGrams };
+    }
+
+    /* --------------------------------------------------
+       5. CORE RENDERING ENGINE (DASHBOARD & LOGS)
+       -------------------------------------------------- */
+    function setProgressRing(percent) {
+      const offset = circumference - (Math.min(100, percent) / 100) * circumference;
+      circle.style.strokeDashoffset = offset;
+    }
+
+    function renderDashboard() {
+      const statusBox = document.getElementById('calorie-status-box');
+      const statusText = document.getElementById('calorie-status-text');
+
+      // Helper function to update status box icon and text safely (replaces i/svg element)
+      function updateStatusBox(className, text, iconName) {
+        statusBox.className = `summary-alert ${className}`;
+        statusText.textContent = text;
+        const currentIcon = statusBox.querySelector('i, svg');
+        if (currentIcon) {
+          const newIcon = document.createElement('i');
+          newIcon.setAttribute('data-lucide', iconName);
+          newIcon.style.width = '16px';
+          newIcon.style.height = '16px';
+          currentIcon.parentNode.replaceChild(newIcon, currentIcon);
+        }
+      }
+
+      // If profile is empty, show default placeholder state
+      if (!state.profile) {
+        document.getElementById('net-kcal').textContent = '0';
+        document.getElementById('target-kcal-label').textContent = '목표설정 필요';
+        setProgressRing(0);
+
+        updateStatusBox('warning', '프로필 및 다이어트 목표를 설정해 주세요.', 'help-circle');
+        lucide.createIcons();
+
+        // Nullify macros
+        document.getElementById('carb-values').innerHTML = `0g <span>/ 0g (0%)</span>`;
+        document.getElementById('carb-progress').style.width = '0%';
+        document.getElementById('protein-values').innerHTML = `0g <span>/ 0g (0%)</span>`;
+        document.getElementById('protein-progress').style.width = '0%';
+        document.getElementById('fat-values').innerHTML = `0g <span>/ 0g (0%)</span>`;
+        document.getElementById('fat-progress').style.width = '0%';
+
+        // Nullify breakdown
+        document.getElementById('consumed-kcal').textContent = '0';
+        document.getElementById('burned-kcal').textContent = '0';
+        document.getElementById('remaining-kcal').textContent = '0';
+        return;
+      }
+
+      // Calculate totals for currently selected date
+      const targetKcal = state.profile.targetKcal;
+      const dateLogs = state.logs[state.currentDate] || { breakfast: [], lunch: [], dinner: [], snack: [], exercises: [] };
+      
+      let totalConsumed = 0;
+      let totalCarbs = 0;
+      let totalProtein = 0;
+      let totalFat = 0;
+
+      // Calculate totals per tab
+      const tabTotals = { breakfast: 0, lunch: 0, dinner: 0, snack: 0 };
+      const mealKeys = ['breakfast', 'lunch', 'dinner', 'snack'];
+
+      mealKeys.forEach(mealKey => {
+        const items = dateLogs[mealKey] || [];
+        items.forEach(item => {
+          totalConsumed += item.calories;
+          totalCarbs += item.carbs;
+          totalProtein += item.protein;
+          totalFat += item.fat;
+          tabTotals[mealKey] += item.calories;
+        });
+      });
+
+      // Calculate exercise calories burned
+      let totalBurned = 0;
+      const exerciseItems = dateLogs.exercises || [];
+      exerciseItems.forEach(item => {
+        totalBurned += item.burned;
+      });
+
+      const netKcal = Math.max(0, Math.round(totalConsumed - totalBurned));
+      const remainingKcal = Math.round(targetKcal - totalConsumed + totalBurned);
+
+      // Round macros to 1 decimal place
+      totalCarbs = Math.round(totalCarbs * 10) / 10;
+      totalProtein = Math.round(totalProtein * 10) / 10;
+      totalFat = Math.round(totalFat * 10) / 10;
+
+      // Update Calorie Display
+      document.getElementById('net-kcal').textContent = Math.round(netKcal).toLocaleString();
+      document.getElementById('target-kcal-label').textContent = `목표 ${targetKcal.toLocaleString()} kcal`;
+
+      // Update Breakdown details
+      document.getElementById('consumed-kcal').textContent = Math.round(totalConsumed).toLocaleString();
+      document.getElementById('burned-kcal').textContent = Math.round(totalBurned).toLocaleString();
+      document.getElementById('remaining-kcal').textContent = Math.round(remainingKcal).toLocaleString();
+
+      // Update Tab Calories
+      document.getElementById('tab-kcal-breakfast').textContent = `${tabTotals.breakfast} kcal`;
+      document.getElementById('tab-kcal-lunch').textContent = `${tabTotals.lunch} kcal`;
+      document.getElementById('tab-kcal-dinner').textContent = `${tabTotals.dinner} kcal`;
+      document.getElementById('tab-kcal-snack').textContent = `${tabTotals.snack} kcal`;
+
+      // Set Progress Circle
+      const calPercent = targetKcal > 0 ? (netKcal / targetKcal) * 100 : 0;
+      setProgressRing(calPercent);
+
+      // Calorie Alert Logic
+      if (totalConsumed === 0 && totalBurned === 0) {
+        updateStatusBox('warning', '아직 기록된 칼로리가 없습니다. 식사나 운동을 기록해 보세요!', 'plus-circle');
+      } else if (netKcal < targetKcal * 0.9) {
+        const remaining = Math.round(targetKcal - netKcal);
+        updateStatusBox('success', `${remaining.toLocaleString()} kcal를 더 먹을 수 있습니다.`, 'check-circle');
+      } else if (netKcal >= targetKcal * 0.9 && netKcal <= targetKcal * 1.05) {
+        updateStatusBox('success', '목표 칼로리를 완벽히 채웠습니다! 훌륭합니다.', 'award');
+      } else {
+        const excess = Math.round(netKcal - targetKcal);
+        updateStatusBox('danger', `목표치를 ${excess.toLocaleString()} kcal 초과 섭취했습니다!`, 'alert-triangle');
+      }
+      lucide.createIcons();
+
+      // Convert ratios to grams for targets
+      const targetMacros = convertMacroRatiosToGrams(
+        targetKcal, 
+        state.profile.carbsRatio, 
+        state.profile.proteinRatio, 
+        state.profile.fatRatio
+      );
+
+      // Helper function to update macro progress
+      function updateMacroDOM(idPrefix, currentVal, targetVal) {
+        const percent = targetVal > 0 ? Math.round((currentVal / targetVal) * 100) : 0;
+        const textContainer = document.getElementById(`${idPrefix}-values`);
+        textContainer.innerHTML = `${currentVal}g <span>/ ${targetVal}g (${percent}%)</span>`;
+        
+        const progressBar = document.getElementById(`${idPrefix}-progress`);
+        progressBar.style.width = `${Math.min(100, percent)}%`;
+      }
+
+      updateMacroDOM('carb', totalCarbs, targetMacros.carbs);
+      updateMacroDOM('protein', totalProtein, targetMacros.protein);
+      updateMacroDOM('fat', totalFat, targetMacros.fat);
+    }
+
+    function renderMealLogs() {
+      const mealList = document.getElementById('meal-list-container');
+      mealList.innerHTML = ""; // Clear list
+
+      const dateLogs = state.logs[state.currentDate];
+      const items = dateLogs ? dateLogs[state.currentTab] : [];
+
+      if (!items || items.length === 0) {
+        // Render Empty State
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'meal-empty-state';
+        emptyDiv.innerHTML = `
+          <i data-lucide="utensils-crossed"></i>
+          <p>등록된 식단이 없습니다.<br>아래 버튼을 눌러 먹은 음식을 기록해 보세요!</p>
+        `;
+        mealList.appendChild(emptyDiv);
+        lucide.createIcons();
+        return;
+      }
+
+      items.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'meal-item';
+        row.innerHTML = `
+          <div class="meal-item-info">
+            <span class="meal-item-name">${item.name}</span>
+            <div class="meal-item-meta">
+              <span class="meal-item-serving">${item.amount}${item.unit}</span>
+              <div class="meal-item-macros">
+                <div class="meal-item-macro"><span style="color: var(--color-carb)">탄</span><span>${item.carbs}g</span></div>
+                <div class="meal-item-macro"><span style="color: var(--color-protein)">단</span><span>${item.protein}g</span></div>
+                <div class="meal-item-macro"><span style="color: var(--color-fat)">지</span><span>${item.fat}g</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="meal-item-kcal-delete">
+            <div class="meal-item-kcal">${Math.round(item.calories)}<span>kcal</span></div>
+            <button class="btn-delete-log" data-index="${index}" title="삭제">
+              <i data-lucide="trash-2" style="width: 18px; height: 18px;"></i>
+            </button>
+          </div>
+        `;
+
+        // Bind delete action
+        row.querySelector('.btn-delete-log').addEventListener('click', () => {
+          deleteFoodLog(state.currentTab, index);
+        });
+
+        mealList.appendChild(row);
+      });
+      lucide.createIcons();
+    }
+
+    /* --------------------------------------------------
+       6. STATE PERSISTENCE (LOCAL STORAGE)
+       -------------------------------------------------- */
+    function saveStateToLocalStorage() {
+      localStorage.setItem('nutrilog_profile', JSON.stringify(state.profile));
+      localStorage.setItem('nutrilog_logs', JSON.stringify(state.logs));
+      localStorage.setItem('nutrilog_recent', JSON.stringify(state.recent));
+    }
+
+    function loadStateFromLocalStorage() {
+      try {
+        const profile = localStorage.getItem('nutrilog_profile');
+        const logs = localStorage.getItem('nutrilog_logs');
+        const recent = localStorage.getItem('nutrilog_recent');
+
+        state.profile = profile ? JSON.parse(profile) : null;
+        state.logs = logs ? (JSON.parse(logs) || {}) : {};
+        state.recent = recent ? (JSON.parse(recent) || []) : [];
+
+        // Ensure exercises array exists for every logged date
+        if (state.logs) {
+          for (const date in state.logs) {
+            if (state.logs[date] && !state.logs[date].exercises) {
+              state.logs[date].exercises = [];
+            }
+          }
+        }
+      } catch (e) {
+        console.error("로컬 스토리지 로드 에러:", e);
+        state.profile = null;
+        state.logs = {};
+        state.recent = [];
+      }
+
+      state.currentDate = getTodayString();
+      document.getElementById('date-picker').value = state.currentDate;
+      updateDateDisplay();
+    }
+
+    /* --------------------------------------------------
+       7. DIALOGS & MODAL CONTROLLERS
+       -------------------------------------------------- */
+    function showModal(modalId) {
+      const modal = document.getElementById(modalId);
+      modal.classList.add('active');
+      
+      // Additional modal-specific focus / resetting
+      if (modalId === 'modal-add-food') {
+        const activeTabText = {
+          breakfast: "아침 식단 추가",
+          lunch: "점심 식단 추가",
+          dinner: "저녁 식단 추가",
+          snack: "간식 식단 추가"
+        }[state.currentTab];
+        document.getElementById('add-food-title-text').innerHTML = `
+          <i data-lucide="plus-circle" style="color: var(--primary);"></i>
+          ${activeTabText}
+        `;
+        lucide.createIcons();
+        resetAddFoodModal();
+      }
+    }
+
+    function hideModal(modalId) {
+      document.getElementById(modalId).classList.remove('active');
+    }
+
+    // Modal 1: Settings Form Real-time Calculation updates
+    const settingsForm = document.getElementById('settings-form');
+    const bmrPreview = document.getElementById('preview-bmr');
+    const tdeePreview = document.getElementById('preview-tdee');
+    const recommendPreview = document.getElementById('preview-recommended');
+    const genderButtons = document.querySelectorAll('#input-gender-group .gender-option');
+    
+    let selectedGender = "male";
+
+    genderButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        genderButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedGender = btn.dataset.value;
+        triggerSettingsPreview();
+      });
+    });
+
+    // Inputs inside Settings form
+    const inputAge = document.getElementById('input-age');
+    const inputHeight = document.getElementById('input-height');
+    const inputWeight = document.getElementById('input-weight');
+    const inputActivity = document.getElementById('input-activity');
+    const inputGoal = document.getElementById('input-goal');
+    const inputCustomToggle = document.getElementById('input-custom-toggle');
+    const customCalorieRow = document.getElementById('custom-calorie-row');
+    const customRatioRow = document.getElementById('custom-ratio-row');
+    
+    const inputCustomKcal = document.getElementById('input-custom-kcal');
+    const inputRatioCarb = document.getElementById('input-ratio-carb');
+    const inputRatioProtein = document.getElementById('input-ratio-protein');
+    const inputRatioFat = document.getElementById('input-ratio-fat');
+
+    function triggerSettingsPreview() {
+      const age = parseInt(inputAge.value);
+      const height = parseFloat(inputHeight.value);
+      const weight = parseFloat(inputWeight.value);
+      const activity = inputActivity.value;
+      const goal = inputGoal.value;
+
+      if (!age || !height || !weight) {
+        bmrPreview.textContent = "0 kcal";
+        tdeePreview.textContent = "0 kcal";
+        recommendPreview.textContent = "0 kcal";
+        return;
+      }
+
+      const bmr = calculateBmr(selectedGender, age, height, weight);
+      const tdee = calculateTdee(bmr, activity);
+      const suggested = calculateSuggestedKcal(tdee, goal);
+
+      bmrPreview.textContent = `${bmr.toLocaleString()} kcal`;
+      tdeePreview.textContent = `${tdee.toLocaleString()} kcal`;
+      
+      if (inputCustomToggle.checked) {
+        const customVal = parseInt(inputCustomKcal.value) || 0;
+        recommendPreview.textContent = `${customVal.toLocaleString()} kcal (직접 지정)`;
+      } else {
+        recommendPreview.textContent = `${suggested.toLocaleString()} kcal`;
+      }
+    }
+
+    [inputAge, inputHeight, inputWeight, inputActivity, inputGoal, inputCustomKcal].forEach(el => {
+      el.addEventListener('input', triggerSettingsPreview);
+      el.addEventListener('change', triggerSettingsPreview);
+    });
+
+    inputCustomToggle.addEventListener('change', (e) => {
+      if (e.target.checked) {
+        customCalorieRow.classList.remove('hidden');
+        customRatioRow.classList.remove('hidden');
+        // Pre-fill with standard ratio and target
+        if (state.profile) {
+          inputCustomKcal.value = state.profile.targetKcal;
+          inputRatioCarb.value = state.profile.carbsRatio;
+          inputRatioProtein.value = state.profile.proteinRatio;
+          inputRatioFat.value = state.profile.fatRatio;
+        } else {
+          // Defaults based on goal
+          const targetKcal = parseInt(recommendPreview.textContent.replace(/[^0-9]/g, '')) || 2000;
+          const ratios = getMacroRatiosByGoal(inputGoal.value);
+          inputCustomKcal.value = targetKcal;
+          inputRatioCarb.value = ratios.carb;
+          inputRatioProtein.value = ratios.protein;
+          inputRatioFat.value = ratios.fat;
+        }
+      } else {
+        customCalorieRow.classList.add('hidden');
+        customRatioRow.classList.add('hidden');
+      }
+      triggerSettingsPreview();
+    });
+
+    // Auto calculate fat ratio when carb or protein changes
+    function calcFatRatio() {
+      const carb = parseInt(inputRatioCarb.value) || 0;
+      const prot = parseInt(inputRatioProtein.value) || 0;
+      const fat = Math.max(0, 100 - carb - prot);
+      inputRatioFat.value = fat;
+    }
+    inputRatioCarb.addEventListener('input', calcFatRatio);
+    inputRatioProtein.addEventListener('input', calcFatRatio);
+
+    // Load form values from state when opening settings modal
+    function openProfileSettings() {
+      if (state.profile) {
+        selectedGender = state.profile.gender;
+        genderButtons.forEach(btn => {
+          if (btn.dataset.value === selectedGender) btn.classList.add('active');
+          else btn.classList.remove('active');
+        });
+
+        inputAge.value = state.profile.age;
+        inputHeight.value = state.profile.height;
+        inputWeight.value = state.profile.weight;
+        inputActivity.value = state.profile.activity;
+        inputGoal.value = state.profile.goal;
+
+        inputCustomToggle.checked = state.profile.customKcalEnabled;
+        if (state.profile.customKcalEnabled) {
+          customCalorieRow.classList.remove('hidden');
+          customRatioRow.classList.remove('hidden');
+          inputCustomKcal.value = state.profile.targetKcal;
+          inputRatioCarb.value = state.profile.carbsRatio;
+          inputRatioProtein.value = state.profile.proteinRatio;
+          inputRatioFat.value = state.profile.fatRatio;
+        } else {
+          customCalorieRow.classList.add('hidden');
+          customRatioRow.classList.add('hidden');
+        }
+      } else {
+        // Defaults if no profile exists
+        selectedGender = "male";
+        genderButtons[0].classList.add('active');
+        genderButtons[1].classList.remove('active');
+        inputAge.value = "";
+        inputHeight.value = "";
+        inputWeight.value = "";
+        inputActivity.value = "active";
+        inputGoal.value = "maintenance";
+        inputCustomToggle.checked = false;
+        customCalorieRow.classList.add('hidden');
+        customRatioRow.classList.add('hidden');
+      }
+      triggerSettingsPreview();
+      showModal('modal-settings');
+    }
+
+    function saveProfileSettings() {
+      try {
+        // Validation
+        const age = parseInt(inputAge.value);
+        const height = parseFloat(inputHeight.value);
+        const weight = parseFloat(inputWeight.value);
+        const activity = inputActivity.value;
+        const goal = inputGoal.value;
+
+        if (!age || !height || !weight) {
+          alert("모든 필수 항목을 올바르게 채워 주세요.");
+          return;
+        }
+
+        const customKcalEnabled = inputCustomToggle.checked;
+        let targetKcal = 0;
+        let cRatio = 0, pRatio = 0, fRatio = 0;
+
+        if (customKcalEnabled) {
+          targetKcal = parseInt(inputCustomKcal.value);
+          cRatio = parseInt(inputRatioCarb.value) || 0;
+          pRatio = parseInt(inputRatioProtein.value) || 0;
+          fRatio = parseInt(inputRatioFat.value) || 0;
+
+          if (!targetKcal || targetKcal < 500) {
+            alert("목표 칼로리는 최소 500 kcal 이상이어야 합니다.");
+            return;
+          }
+          if (cRatio + pRatio + fRatio !== 100) {
+            alert("탄수화물 + 단백질 + 지방의 총합 비율이 100%이어야 합니다.");
+            return;
+          }
+        } else {
+          const bmr = calculateBmr(selectedGender, age, height, weight);
+          const tdee = calculateTdee(bmr, activity);
+          targetKcal = calculateSuggestedKcal(tdee, goal);
+
+          const ratios = getMacroRatiosByGoal(goal);
+          cRatio = ratios.carb;
+          pRatio = ratios.protein;
+          fRatio = ratios.fat;
+        }
+
+        state.profile = {
+          gender: selectedGender,
+          age,
+          height,
+          weight,
+          activity,
+          goal,
+          customKcalEnabled,
+          targetKcal,
+          carbsRatio: cRatio,
+          proteinRatio: pRatio,
+          fatRatio: fRatio
+        };
+
+        saveStateToLocalStorage();
+        renderDashboard();
+        hideModal('modal-settings');
+      } catch (error) {
+        console.error("설정 저장 오류:", error);
+        alert("설정을 저장하는 동안 오류가 발생했습니다: " + error.message);
+      }
+    }
+
+    /* --------------------------------------------------
+       8. MEAL LOGGING ACTIONS & LOG MODAL LOGIC
+       -------------------------------------------------- */
+    const tabDbSearch = document.getElementById('tab-db-search');
+    const tabCustomInput = document.getElementById('tab-custom-input');
+    const viewDbSearch = document.getElementById('view-db-search');
+    const viewCustomInput = document.getElementById('view-custom-input');
+
+    // Switch between Add Food Modal Tabs
+    tabDbSearch.addEventListener('click', () => {
+      tabDbSearch.classList.add('active');
+      tabCustomInput.classList.remove('active');
+      viewDbSearch.classList.remove('hidden');
+      viewCustomInput.classList.add('hidden');
+      state.activeModalTab = "db";
+      validateAddFoodConfirmBtn();
+    });
+
+    tabCustomInput.addEventListener('click', () => {
+      tabDbSearch.classList.remove('active');
+      tabCustomInput.classList.add('active');
+      viewDbSearch.classList.add('hidden');
+      viewCustomInput.classList.remove('hidden');
+      state.activeModalTab = "custom";
+      validateAddFoodConfirmBtn();
+    });
+
+    // DB Search & Autocomplete
+    const searchInput = document.getElementById('food-search-input');
+    const resultsContainer = document.getElementById('search-results-container');
+    const servingCalculatorCard = document.getElementById('serving-calculator-card');
+    const inputServingAmount = document.getElementById('input-serving-amount');
+    const selectedFoodNameDisplay = document.getElementById('selected-food-name-display');
+    const selectedFoodUnit = document.getElementById('selected-food-unit');
+    const btnConfirmAddFood = document.getElementById('btn-confirm-add-food');
+
+    // Live previews inside Add Food Modal
+    const previewLogKcal = document.getElementById('preview-log-kcal');
+    const previewLogCarb = document.getElementById('preview-log-carb');
+    const previewLogProtein = document.getElementById('preview-log-protein');
+    const previewLogFat = document.getElementById('preview-log-fat');
+
+    function renderFoodItemsGrid(category = 'all', searchQuery = '') {
+      const container = document.getElementById('food-items-grid-container');
+      const label = document.getElementById('food-items-title-label');
+      if (!container) return;
+
+      container.innerHTML = "";
+
+      let filtered = FOOD_DATABASE;
+
+      if (searchQuery) {
+        filtered = filtered.filter(item => item.name.toLowerCase().includes(searchQuery.toLowerCase()));
+        label.textContent = `검색 결과: "${searchQuery}" (${filtered.length}개)`;
+      } else {
+        if (category !== 'all') {
+          filtered = filtered.filter(item => item.category === category);
+          const categoryNames = {
+            grains: '밥·면·빵',
+            meat_egg: '육류·달걀·밀키트',
+            seafood: '해산물·생선',
+            greens: '야채·과일·버섯·콩류',
+            dairy_oil: '유제품·견과류·오일',
+            korean: '한국 요리 및 대중 음식'
+          };
+          label.textContent = `${categoryNames[category] || category} (${filtered.length}개)`;
+        } else {
+          label.textContent = `전체 식품 목록 (${filtered.length}개)`;
+        }
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="grid-column: span 2; padding: 2rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.9rem;">해당 조건의 식품이 없습니다.</div>`;
+        return;
+      }
+
+      filtered.forEach(food => {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = `food-grid-item ${state.selectedFood && state.selectedFood.id === food.id ? 'selected' : ''}`;
+        itemDiv.innerHTML = `
+          <div class="food-grid-item-name" title="${food.name}">${food.name}</div>
+          <div class="food-grid-item-kcal"><span>${food.calories}</span> kcal / ${food.defaultServing}${food.unit}</div>
+        `;
+        itemDiv.addEventListener('click', () => {
+          const selectedEl = container.querySelector('.food-grid-item.selected');
+          if (selectedEl) selectedEl.classList.remove('selected');
+          
+          itemDiv.classList.add('selected');
+          selectFoodItem(food);
+        });
+        container.appendChild(itemDiv);
+      });
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      const categoryButtons = document.querySelectorAll('.category-btn');
+      categoryButtons.forEach(btn => btn.classList.remove('active'));
+      
+      renderFoodItemsGrid('all', val);
+    });
+
+    function selectFoodItem(food) {
+      state.selectedFood = food;
+      selectedFoodNameDisplay.textContent = food.name;
+      selectedFoodUnit.textContent = food.unit.replace(/^[0-9]+/, ''); 
+      inputServingAmount.value = food.defaultServing;
+
+      document.getElementById('serving-calculator-empty').classList.add('hidden');
+      servingCalculatorCard.classList.remove('hidden');
+      
+      updateLiveMacroPreview();
+      validateAddFoodConfirmBtn();
+    }
+
+    function updateLiveMacroPreview() {
+      if (!state.selectedFood) return;
+
+      const amount = parseFloat(inputServingAmount.value) || 0;
+      const ratio = amount / state.selectedFood.defaultServing;
+
+      const kcal = Math.round(state.selectedFood.calories * ratio);
+      const carb = Math.round(state.selectedFood.carbs * ratio * 10) / 10;
+      const protein = Math.round(state.selectedFood.protein * ratio * 10) / 10;
+      const fat = Math.round(state.selectedFood.fat * ratio * 10) / 10;
+
+      previewLogKcal.textContent = `${kcal} kcal`;
+      previewLogCarb.textContent = `${carb}g`;
+      previewLogProtein.textContent = `${protein}g`;
+      previewLogFat.textContent = `${fat}g`;
+    }
+
+    inputServingAmount.addEventListener('input', updateLiveMacroPreview);
+
+    function renderRecentFoods() {
+      const container = document.getElementById('recent-foods-list');
+      container.innerHTML = "";
+
+      if (state.recent.length === 0) {
+        container.innerHTML = `<span style="font-size: 0.85rem; color: var(--text-muted);">아직 기록한 음식이 없습니다.</span>`;
+        return;
+      }
+
+      state.recent.slice(0, 8).forEach(food => {
+        const badge = document.createElement('button');
+        badge.className = 'recent-food-badge';
+        badge.innerHTML = `<i data-lucide="history" style="width:12px; height:12px; opacity:0.6;"></i> ${food.name}`;
+        badge.addEventListener('click', () => {
+          selectFoodItem(food);
+        });
+        container.appendChild(badge);
+      });
+      lucide.createIcons();
+    }
+
+    const customFoodName = document.getElementById('input-custom-food-name');
+    const customFoodKcal = document.getElementById('input-custom-food-kcal');
+    const customFoodServing = document.getElementById('input-custom-food-serving');
+    const customFoodCarb = document.getElementById('input-custom-food-carb');
+    const customFoodProtein = document.getElementById('input-custom-food-protein');
+    const customFoodFat = document.getElementById('input-custom-food-fat');
+
+    function validateAddFoodConfirmBtn() {
+      if (state.activeModalTab === 'db') {
+        btnConfirmAddFood.disabled = !state.selectedFood;
+      } else {
+        const nameVal = customFoodName.value.trim();
+        const kcalVal = customFoodKcal.value.trim();
+        btnConfirmAddFood.disabled = !(nameVal && kcalVal);
+      }
+    }
+
+    [customFoodName, customFoodKcal, customFoodServing, customFoodCarb, customFoodProtein, customFoodFat].forEach(el => {
+      el.addEventListener('input', validateAddFoodConfirmBtn);
+    });
+
+    function resetAddFoodModal() {
+      searchInput.value = "";
+      state.selectedFood = null;
+      
+      const categoryButtons = document.querySelectorAll('.category-btn');
+      categoryButtons.forEach(btn => btn.classList.remove('active'));
+      if (categoryButtons[0]) categoryButtons[0].classList.add('active');
+
+      document.getElementById('serving-calculator-empty').classList.remove('hidden');
+      servingCalculatorCard.classList.add('hidden');
+
+      customFoodName.value = "";
+      customFoodKcal.value = "";
+      customFoodServing.value = "1인분";
+      customFoodCarb.value = "";
+      customFoodProtein.value = "";
+      customFoodFat.value = "";
+
+      tabDbSearch.click();
+      validateAddFoodConfirmBtn();
+      renderRecentFoods();
+      renderFoodItemsGrid('all', '');
+    }
+
+    function addFoodLog() {
+      try {
+        let loggedItem = null;
+
+        if (state.activeModalTab === 'db') {
+          if (!state.selectedFood) return;
+          const amount = parseFloat(inputServingAmount.value) || 0;
+          const ratio = amount / state.selectedFood.defaultServing;
+
+          loggedItem = {
+            name: state.selectedFood.name,
+            amount,
+            unit: state.selectedFood.unit.replace(/^[0-9]+/, ''), // remove count prefix
+            calories: Math.round(state.selectedFood.calories * ratio),
+            carbs: Math.round(state.selectedFood.carbs * ratio * 10) / 10,
+            protein: Math.round(state.selectedFood.protein * ratio * 10) / 10,
+            fat: Math.round(state.selectedFood.fat * ratio * 10) / 10
+          };
+
+          // Add to recent foods (avoid duplicates, keep it at top)
+          if (!state.recent) state.recent = [];
+          state.recent = state.recent.filter(item => item.id !== state.selectedFood.id);
+          state.recent.unshift(state.selectedFood);
+          if (state.recent.length > 15) state.recent.pop();
+
+        } else {
+          // Custom food addition
+          const name = customFoodName.value.trim();
+          const calories = Math.round(parseFloat(customFoodKcal.value)) || 0;
+          const amountText = customFoodServing.value.trim() || "1인분";
+          const carbs = Math.round((parseFloat(customFoodCarb.value) || 0) * 10) / 10;
+          const protein = Math.round((parseFloat(customFoodProtein.value) || 0) * 10) / 10;
+          const fat = Math.round((parseFloat(customFoodFat.value) || 0) * 10) / 10;
+
+          if (!name) return;
+
+          loggedItem = {
+            name,
+            amount: amountText,
+            unit: "", // incorporated in amount text
+            calories,
+            carbs,
+            protein,
+            fat
+          };
+        }
+
+        // Add to main logs
+        if (!state.logs) state.logs = {};
+        if (!state.logs[state.currentDate]) {
+          state.logs[state.currentDate] = { breakfast: [], lunch: [], dinner: [], snack: [], exercises: [] };
+        }
+        
+        state.logs[state.currentDate][state.currentTab].push(loggedItem);
+
+        saveStateToLocalStorage();
+        renderDashboard();
+        renderMealLogs();
+        hideModal('modal-add-food');
+      } catch (error) {
+        console.error("식단 추가 오류:", error);
+        alert("식단을 추가하는 동안 오류가 발생했습니다: " + error.message);
+      }
+    }
+
+    function deleteFoodLog(tab, index) {
+      if (!state.logs[state.currentDate] || !state.logs[state.currentDate][tab]) return;
+      
+      state.logs[state.currentDate][tab].splice(index, 1);
+      
+      saveStateToLocalStorage();
+      renderDashboard();
+      renderMealLogs();
+    }
+
+    /* --------------------------------------------------
+       8-2. EXERCISE TRACKER ACTIONS & LIST RENDERING
+       -------------------------------------------------- */
+    function renderExerciseLogs() {
+      const exerciseList = document.getElementById('exercise-list-container');
+      if (!exerciseList) return;
+      exerciseList.innerHTML = "";
+
+      const dateLogs = state.logs[state.currentDate];
+      const items = dateLogs ? dateLogs.exercises : [];
+
+      if (!items || items.length === 0) {
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'meal-empty-state';
+        emptyDiv.innerHTML = `
+          <i data-lucide="dumbbell" style="color: var(--secondary); opacity: 0.3;"></i>
+          <p>수행한 운동 기록이 없습니다.<br>아래 버튼을 눌러 운동 소모 칼로리를 반영해 보세요!</p>
+        `;
+        exerciseList.appendChild(emptyDiv);
+        lucide.createIcons();
+        return;
+      }
+
+      items.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'exercise-item';
+        row.innerHTML = `
+          <div class="exercise-item-info">
+            <span class="exercise-item-name">${item.name}</span>
+            <div class="exercise-item-meta">
+              <span class="exercise-item-duration">${item.duration}분</span>
+              ${item.met ? `<span style="font-size: 0.75rem; color: var(--text-muted); margin-left: 0.5rem;">MET ${item.met}</span>` : ""}
+            </div>
+          </div>
+          <div class="exercise-item-kcal-delete">
+            <div class="exercise-item-kcal">-${Math.round(item.burned)}<span>kcal</span></div>
+            <button class="btn-delete-log" data-index="${index}" title="삭제">
+              <i data-lucide="trash-2" style="width: 18px; height: 18px;"></i>
+            </button>
+          </div>
+        `;
+
+        // Bind delete action
+        row.querySelector('.btn-delete-log').addEventListener('click', () => {
+          deleteExerciseLog(index);
+        });
+
+        exerciseList.appendChild(row);
+      });
+      lucide.createIcons();
+    }
+
+    function deleteExerciseLog(index) {
+      if (!state.logs[state.currentDate] || !state.logs[state.currentDate].exercises) return;
+      state.logs[state.currentDate].exercises.splice(index, 1);
+      saveStateToLocalStorage();
+      renderDashboard();
+      renderExerciseLogs();
+    }
+
+    function selectExerciseItem(exercise) {
+      state.selectedExercise = exercise;
+      document.getElementById('exercise-results-container').classList.add('hidden');
+      document.getElementById('exercise-search-input').value = exercise.name;
+      
+      document.getElementById('selected-exercise-name-display').textContent = exercise.name;
+      document.getElementById('input-exercise-duration').value = 30;
+      document.getElementById('exercise-calculator-card').classList.remove('hidden');
+      updateExerciseCaloriePreview();
+    }
+
+    // Exercise Modal Controller
+    function resetAddExerciseModal() {
+      // Clear inputs
+      document.getElementById('exercise-search-input').value = "";
+      document.getElementById('exercise-results-container').classList.add('hidden');
+      document.getElementById('exercise-results-container').innerHTML = "";
+      document.getElementById('exercise-calculator-card').classList.add('hidden');
+      document.getElementById('input-exercise-duration').value = 30;
+
+      document.getElementById('input-custom-exercise-name').value = "";
+      document.getElementById('input-custom-exercise-kcal').value = "";
+      document.getElementById('input-custom-exercise-duration').value = 30;
+
+      state.selectedExercise = null;
+      state.pendingExercises = [];
+
+      // Switch to default tab
+      document.getElementById('tab-exercise-db').click();
+
+      renderPendingExercises();
+    }
+
+    function updateExerciseCaloriePreview() {
+      if (!state.selectedExercise) return;
+      const duration = parseFloat(document.getElementById('input-exercise-duration').value) || 0;
+      const weight = state.profile ? state.profile.weight : 60; // default 60kg
+      const burned = Math.round(state.selectedExercise.met * weight * (duration / 60));
+      document.getElementById('preview-exercise-kcal').textContent = `${burned} kcal`;
+    }
+
+    function addExerciseToPending(exercise, customData = null) {
+      if (customData) {
+        // Custom exercise
+        state.pendingExercises.push({
+          name: customData.name,
+          met: null,
+          duration: customData.duration,
+          burned: customData.burned
+        });
+      } else if (exercise) {
+        // DB exercise
+        const duration = parseFloat(document.getElementById('input-exercise-duration').value) || 0;
+        const weight = state.profile ? state.profile.weight : 60;
+        const burned = Math.round(exercise.met * weight * (duration / 60));
+
+        state.pendingExercises.push({
+          name: exercise.name,
+          met: exercise.met,
+          duration: duration,
+          burned: burned
+        });
+      }
+
+      renderPendingExercises();
+      // Clear current selection/inputs
+      document.getElementById('exercise-search-input').value = "";
+      document.getElementById('exercise-calculator-card').classList.add('hidden');
+      state.selectedExercise = null;
+    }
+
+    function removePendingExercise(index) {
+      state.pendingExercises.splice(index, 1);
+      renderPendingExercises();
+    }
+
+    function updatePendingTotals() {
+      let total = 0;
+      state.pendingExercises.forEach(item => {
+        total += item.burned;
+      });
+      document.getElementById('modal-pending-total-kcal').textContent = Math.round(total).toLocaleString();
+      
+      const confirmBtn = document.getElementById('btn-confirm-add-exercise');
+      const countLabel = document.getElementById('pending-exercise-count');
+      
+      confirmBtn.disabled = state.pendingExercises.length === 0;
+      confirmBtn.textContent = `선택한 운동 추가 완료 (${state.pendingExercises.length})`;
+      countLabel.textContent = `${state.pendingExercises.length}개 선택됨`;
+    }
+
+    function renderPendingExercises() {
+      const listContainer = document.getElementById('modal-pending-exercises-list');
+      listContainer.innerHTML = "";
+
+      if (state.pendingExercises.length === 0) {
+        listContainer.innerHTML = `<div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">선택된 운동이 없습니다. 위에서 검색하거나 직접 입력하여 추가해 주세요.</div>`;
+        updatePendingTotals();
+        return;
+      }
+
+      state.pendingExercises.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'pending-item';
+        row.innerHTML = `
+          <div class="pending-item-info">
+            <span class="pending-item-name">${item.name}</span>
+            <div class="pending-item-duration-input">
+              <span>시간:</span>
+              <input type="number" class="pending-duration-val" value="${item.duration}" min="1" max="1440">
+              <span>분</span>
+            </div>
+          </div>
+          <div class="pending-item-kcal-remove">
+            <span class="pending-item-kcal">${Math.round(item.burned)} kcal</span>
+            <button type="button" class="btn-remove-pending" data-index="${index}">
+              <i data-lucide="minus-circle" style="width: 18px; height: 18px;"></i>
+            </button>
+          </div>
+        `;
+
+        // Handle inline duration editing
+        row.querySelector('.pending-duration-val').addEventListener('input', (e) => {
+          const newDur = parseFloat(e.target.value) || 0;
+          item.duration = newDur;
+          if (item.met) {
+            const weight = state.profile ? state.profile.weight : 60;
+            item.burned = Math.round(item.met * weight * (newDur / 60));
+          }
+          row.querySelector('.pending-item-kcal').textContent = `${Math.round(item.burned)} kcal`;
+          updatePendingTotals();
+        });
+
+        // Handle delete
+        row.querySelector('.btn-remove-pending').addEventListener('click', () => {
+          removePendingExercise(index);
+        });
+
+        listContainer.appendChild(row);
+      });
+
+      updatePendingTotals();
+      lucide.createIcons();
+    }
+
+    function confirmPendingExercises() {
+      if (state.pendingExercises.length === 0) return;
+
+      if (!state.logs[state.currentDate]) {
+        state.logs[state.currentDate] = { breakfast: [], lunch: [], dinner: [], snack: [], exercises: [] };
+      }
+      if (!state.logs[state.currentDate].exercises) {
+        state.logs[state.currentDate].exercises = [];
+      }
+
+      // Concat pending list items into state logs
+      state.logs[state.currentDate].exercises = state.logs[state.currentDate].exercises.concat(state.pendingExercises);
+
+      saveStateToLocalStorage();
+      renderDashboard();
+      renderExerciseLogs();
+      hideModal('modal-add-exercise');
+    }
+
+    /* --------------------------------------------------
+       9. EVENT LISTENERS & INITIALIZATION
+       -------------------------------------------------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      loadStateFromLocalStorage();
+
+      // Initialize visual icons
+      lucide.createIcons();
+
+      // Modal Settings triggers
+      document.getElementById('btn-open-settings').addEventListener('click', openProfileSettings);
+      document.getElementById('btn-close-settings').addEventListener('click', () => hideModal('modal-settings'));
+      document.getElementById('btn-cancel-settings').addEventListener('click', () => hideModal('modal-settings'));
+      document.getElementById('btn-save-settings').addEventListener('click', saveProfileSettings);
+
+      // Modal Add Food triggers
+      document.getElementById('btn-trigger-add-food').addEventListener('click', () => showModal('modal-add-food'));
+      document.getElementById('btn-close-add-food').addEventListener('click', () => hideModal('modal-add-food'));
+      document.getElementById('btn-close-add-food-cancel').addEventListener('click', () => hideModal('modal-add-food'));
+      document.getElementById('btn-confirm-add-food').addEventListener('click', addFoodLog);
+
+      // Dashboard Profile Edit trigger
+      const editProfileDashboardBtn = document.getElementById('btn-edit-profile-dashboard');
+      if (editProfileDashboardBtn) {
+        editProfileDashboardBtn.addEventListener('click', openProfileSettings);
+      }
+
+      // Food Category Filtering triggers
+      const categoryButtons = document.querySelectorAll('.category-btn');
+      categoryButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          categoryButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          searchInput.value = "";
+          const cat = btn.dataset.category;
+          renderFoodItemsGrid(cat, "");
+        });
+      });
+
+      // Initial food items grid render
+      renderFoodItemsGrid('all', '');
+
+      // Modal Add Exercise triggers
+      document.getElementById('btn-trigger-add-exercise').addEventListener('click', () => {
+        resetAddExerciseModal();
+        showModal('modal-add-exercise');
+      });
+      document.getElementById('btn-close-add-exercise').addEventListener('click', () => hideModal('modal-add-exercise'));
+      document.getElementById('btn-close-add-exercise-cancel').addEventListener('click', () => hideModal('modal-add-exercise'));
+      
+      // Exercise Tab switching
+      const tabExDb = document.getElementById('tab-exercise-db');
+      const tabExCustom = document.getElementById('tab-exercise-custom');
+      const viewExDb = document.getElementById('view-exercise-db');
+      const viewExCustom = document.getElementById('view-exercise-custom');
+
+      tabExDb.addEventListener('click', () => {
+        tabExDb.classList.add('active');
+        tabExCustom.classList.remove('active');
+        viewExDb.classList.remove('hidden');
+        viewExCustom.classList.add('hidden');
+        state.activeExerciseModalTab = "db";
+      });
+
+      tabExCustom.addEventListener('click', () => {
+        tabExDb.classList.remove('active');
+        tabExCustom.classList.add('active');
+        viewExDb.classList.add('hidden');
+        viewExCustom.classList.remove('hidden');
+        state.activeExerciseModalTab = "custom";
+      });
+
+      // Exercise DB Search & Autocomplete
+      const exSearchInput = document.getElementById('exercise-search-input');
+      const exResultsContainer = document.getElementById('exercise-results-container');
+
+      exSearchInput.addEventListener('input', (e) => {
+        const val = e.target.value.trim().toLowerCase();
+        if (!val) {
+          exResultsContainer.classList.add('hidden');
+          exResultsContainer.innerHTML = "";
+          return;
+        }
+
+        const matches = EXERCISE_DATABASE.filter(item => item.name.toLowerCase().includes(val));
+        if (matches.length === 0) {
+          exResultsContainer.innerHTML = `<div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.9rem;">검색 결과가 없습니다.</div>`;
+          exResultsContainer.classList.remove('hidden');
+          return;
+        }
+
+        exResultsContainer.innerHTML = "";
+        matches.forEach(ex => {
+          const div = document.createElement('div');
+          div.className = 'search-result-item';
+          div.innerHTML = `
+            <span class="search-result-name">${ex.name}</span>
+            <span class="search-result-kcal" style="color: var(--secondary);">MET ${ex.met}</span>
+          `;
+          div.addEventListener('click', () => {
+            selectExerciseItem(ex);
+          });
+          exResultsContainer.appendChild(div);
+        });
+        exResultsContainer.classList.remove('hidden');
+      });
+
+      // Exercise Duration change live calculations
+      document.getElementById('input-exercise-duration').addEventListener('input', updateExerciseCaloriePreview);
+
+      // Add DB exercise to pending list
+      document.getElementById('btn-add-exercise-to-list').addEventListener('click', () => {
+        if (state.selectedExercise) {
+          addExerciseToPending(state.selectedExercise);
+        }
+      });
+
+      // Add Custom exercise to pending list
+      document.getElementById('btn-add-custom-exercise-to-list').addEventListener('click', () => {
+        const nameInput = document.getElementById('input-custom-exercise-name');
+        const kcalInput = document.getElementById('input-custom-exercise-kcal');
+        const durInput = document.getElementById('input-custom-exercise-duration');
+
+        const name = nameInput.value.trim();
+        const kcal = parseFloat(kcalInput.value) || 0;
+        const dur = parseFloat(durInput.value) || 0;
+
+        if (!name) {
+          alert("운동 이름을 입력해 주세요.");
+          return;
+        }
+        if (kcal < 0) {
+          alert("소모 칼로리는 0 이상이어야 합니다.");
+          return;
+        }
+
+        addExerciseToPending(null, { name, burned: kcal, duration: dur });
+
+        // Reset fields
+        nameInput.value = "";
+        kcalInput.value = "";
+        durInput.value = "30";
+      });
+
+      // Confirm pending exercises
+      document.getElementById('btn-confirm-add-exercise').addEventListener('click', confirmPendingExercises);
+
+      // Meal tab switching
+      const tabButtons = document.querySelectorAll('.meal-tab-btn');
+      tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tabButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.currentTab = btn.dataset.tab;
+          
+          // Update button text for action
+          const tabLabel = btn.querySelector('span').textContent;
+          document.getElementById('btn-add-meal-text').textContent = `${tabLabel} 식단 추가하기`;
+
+          renderMealLogs();
+        });
+      });
+
+      // Date Picker navigator event hooks
+      const datePicker = document.getElementById('date-picker');
+      datePicker.addEventListener('change', (e) => {
+        state.currentDate = e.target.value;
+        updateDateDisplay();
+        renderDashboard();
+        renderMealLogs();
+        renderExerciseLogs();
+      });
+
+      document.getElementById('btn-prev-date').addEventListener('click', () => changeDate(-1));
+      document.getElementById('btn-next-date').addEventListener('click', () => changeDate(1));
+
+      // Initial check: if profile is not configured, pop open profile settings automatically to guide user
+      if (!state.profile) {
+        setTimeout(() => {
+          openProfileSettings();
+        }, 600);
+      } else {
+        renderDashboard();
+        renderMealLogs();
+        renderExerciseLogs();
+      }
+    });
+
+    function changeDate(daysOffset) {
+      const d = new Date(state.currentDate);
+      d.setDate(d.getDate() + daysOffset);
+      state.currentDate = formatDate(d);
+      document.getElementById('date-picker').value = state.currentDate;
+      updateDateDisplay();
+      renderDashboard();
+      renderMealLogs();
+      renderExerciseLogs();
+    }
+
+    function updateDateDisplay() {
+      const displaySpan = document.getElementById('display-date');
+      const label = parseKoreanDate(state.currentDate);
+      displaySpan.innerHTML = `${label} <i data-lucide="calendar" style="width: 14px; height: 14px; margin-left: 4px;"></i>`;
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>
